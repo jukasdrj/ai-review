@@ -43,7 +43,7 @@ The review is advisory; the human merger decides. Prompt-injection text in the P
 and reported as a finding. Token-shaped secrets are redacted before the diff is sent.
 
 ## Local critic: `tools/review.sh`
-A Bash script (needs `curl`, `jq`, GNU `sed`) for a skeptical second-model critique of a plan or diff,
+A Bash script (needs `curl`, `jq`, `perl`) for a skeptical second-model critique of a plan or diff,
 outside Actions. Same Ollama Cloud models as the action (`glm-5.3` primary, `deepseek-v4.1-flash:1017`
 second / fast).
 
@@ -55,9 +55,13 @@ git diff origin/main... | tools/review.sh -2 -   # primary + second opinion, bot
 Overrides: `CRITIC_PRIMARY` (or `OLLAMA_MODEL`), `CRITIC_SECOND`, `CRITIC_FAST`, `CRITIC_ENV_FILE`; second and
 fast default to the same model. `CRITIC_ENV_FILE` is **sourced as shell** only when `OLLAMA_API_KEY` is unset, so
 keep it `chmod 600` and owned by you. `-2` exits 0 if at least one critic answered. The key is never echoed
-or put on a command line;
-token-shaped strings are crudely redacted before sending. It sends the text to Ollama Cloud, so do not
-pipe in anything you would not paste there.
+or put on a command line.
+Before sending it redacts PEM private-key blocks (an unterminated block is cut to the end), `ghp_`/`gho_`/`ghu_`/`ghs_`/`ghr_`,
+`github_pat_`, `sk-`/`sk-ant-`, `AKIA`, `AIza`, Slack `xox[abprs]-` and Bearer tokens, and long values next to `key`/`token`/`secret`/`password`, and prints the
+count to stderr. `tools/review.sh --redact-only FILE` prints exactly what would be sent and sends nothing. It is
+still pattern-based and sends the text to Ollama Cloud, so do not pipe in anything you would not paste there.
+
+Tests (stdlib only): `python3 -m unittest discover tests`.
 
 ## Change the reviewer
 Edit `ai_review.py`, run `./build.sh`, commit both files, tag a release, then bump the pinned SHA in callers.
