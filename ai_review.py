@@ -91,11 +91,12 @@ def gh_pages(path):
 
 def match(name, globs): return any(fnmatch.fnmatch(name, g) or fnmatch.fnmatch(name.split("/")[-1], g) for g in globs)
 
-SECRET_RES = [r"gh[pousr]_[A-Za-z0-9]{20,}", r"github_pat_[A-Za-z0-9_]{20,}", r"AKIA[0-9A-Z]{16}",
-              r"sk-[A-Za-z0-9_-]{20,}", r"xox[abprs]-[A-Za-z0-9-]{10,}", r"AIza[0-9A-Za-z_-]{30,}",
-              r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----",
+# \b keeps words like "risk-assessment-checklist" intact. sk-ant- is listed for clarity; sk- covers it too.
+SECRET_RES = [r"\bgh[pousr]_[A-Za-z0-9]{20,}", r"\bgithub_pat_[A-Za-z0-9_]{20,}", r"\bAKIA[0-9A-Z]{16}",
+              r"\bsk-ant-[A-Za-z0-9_-]{20,}", r"\bsk-[A-Za-z0-9_-]{20,}", r"\bxox[abprs]-[A-Za-z0-9-]{10,}", r"\bAIza[0-9A-Za-z_-]{30,}",
+              r"-----BEGIN[ A-Z0-9]*PRIVATE KEY-----[\s\S]*?(?:-----END[ A-Z0-9]*PRIVATE KEY-----|\Z)",
               r"(?i)(bearer\s+)[A-Za-z0-9._~+/=-]{20,}",
-              r"(?i)((?:api[_-]?key|token|secret|password)\s*[:=]\s*[\"']?)[A-Za-z0-9._~+/=-]{16,}"]
+              r"(?i)((?:api[_-]?key|token|secret|password)[\"']?\s*[:=]\s*[\"']?)[A-Za-z0-9._~+/=-]{16,}"]
 
 def redact(text):
     n = 0
@@ -160,7 +161,9 @@ def clean(s, n=600):
     s = re.sub(r"@(?=[A-Za-z0-9-])", "@\u200b", s)          # no pings
     s = re.sub(r"<[^>]{0,200}>", "", s)                         # no raw HTML / hidden comments
     s = re.sub(r"!\[[^\]]*\]\([^)]*\)", "[image removed]", s)    # no tracking images
-    s = re.sub(r"(gh[pousr]_|github_pat_|sk-)[A-Za-z0-9_]{10,}", "[redacted]", s)
+    s = redact(s)[0]                                             # same patterns as the diff scrub
+    s = re.sub(r"\b(gh[pousr]_|github_pat_|sk-ant-|sk-)[A-Za-z0-9_-]{10,}", "[redacted]", s)
+    s = re.sub(r"-----BEGIN[ A-Z0-9]*PRIVATE KEY-----[\s\S]*?(?:-----END[ A-Z0-9]*PRIVATE KEY-----|\Z)", "[redacted]", s)
     return s[:n]
 
 def render(v, ctx):

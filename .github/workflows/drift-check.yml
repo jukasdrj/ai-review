@@ -20,5 +20,6 @@ jobs:
           git clone --quiet --no-checkout "https://github.com/${REPO}.git" src
           cd src && git checkout --quiet "$SHA"
           python3 -m py_compile ai_review.py
+          python3 -m unittest discover tests
           ./build.sh
           git diff --exit-code -- .github/workflows/review.yml
